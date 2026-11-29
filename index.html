@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Anneme Özel — Hayatımıza Giriş</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #07030d;
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      color: #fff6fa;
+    }
+
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+    }
+
+    #introOverlay {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: radial-gradient(circle at center, rgba(46, 12, 58, 0.8), rgba(7, 3, 13, 0.96));
+      backdrop-filter: blur(10px);
+      transition: opacity 0.5s ease, visibility 0.5s ease;
+    }
+
+    #introOverlay.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .intro-card {
+      width: 100%;
+      max-width: 380px;
+      background: rgba(24, 10, 36, 0.88);
+      border: 1px solid rgba(255, 130, 185, 0.35);
+      border-radius: 26px;
+      padding: 32px 24px;
+      text-align: center;
+      box-shadow: 0 24px 70px rgba(255, 70, 150, 0.22);
+    }
+
+    .badge {
+      display: inline-block;
+      font-size: 0.75rem;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: #ff9ec7;
+      background: rgba(255, 105, 165, 0.14);
+      border: 1px solid rgba(255, 130, 185, 0.3);
+      padding: 6px 12px;
+      border-radius: 999px;
+      margin-bottom: 14px;
+    }
+
+    .intro-card h1 {
+      font-size: 1.85rem;
+      line-height: 1.2;
+      margin-bottom: 10px;
+      color: #ffffff;
+      text-shadow: 0 0 20px rgba(255, 110, 175, 0.45);
+    }
+
+    .intro-sub {
+      font-size: 0.85rem;
+      letter-spacing: 1.5px;
+      color: #ffd166;
+      margin-bottom: 14px;
+      font-weight: 700;
+    }
+
+    .intro-card p {
+      font-size: 0.95rem;
+      line-height: 1.55;
+      color: #ebd6e4;
+      margin-bottom: 24px;
+    }
+
+    .enter-btn {
+      width: 100%;
+      padding: 14px 20px;
+      border: none;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #ff4d94, #ff85b3, #ffd166);
+      color: #160612;
+      font-size: 0.95rem;
+      font-weight: 800;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      cursor: pointer;
+      box-shadow: 0 10px 28px rgba(255, 77, 148, 0.45);
+      transition: transform 0.2s ease;
+    }
+
+    .enter-btn:active {
+      transform: scale(0.97);
+    }
+
+    #hud {
+      position: fixed;
+      top: 14px;
+      left: 14px;
+      right: 14px;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.5s ease;
+    }
+
+    #hud.visible {
+      opacity: 1;
+    }
+
+    .hud-pill {
+      pointer-events: auto;
+      background: rgba(20, 9, 30, 0.75);
+      border: 1px solid rgba(255, 145, 195, 0.35);
+      backdrop-filter: blur(8px);
+      color: #fff3f8;
+      padding: 9px 14px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    #letterModal {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(6, 2, 12, 0.78);
+      backdrop-filter: blur(8px);
+    }
+
+    #letterModal.open {
+      display: flex;
+    }
+
+    .letter-box {
+      width: 100%;
+      max-width: 440px;
+      max-height: 82vh;
+      overflow-y: auto;
+      background: rgba(26, 11, 38, 0.96);
+      border: 1px solid rgba(255, 145, 195, 0.4);
+      border-radius: 24px;
+      padding: 24px 20px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.65);
+    }
+
+    .letter-box h2 {
+      font-size: 1.35rem;
+      color: #ffd166;
+      margin-bottom: 12px;
+    }
+
+    .letter-box p {
+      font-size: 0.96rem;
+      line-height: 1.65;
+      color: #f6e4ef;
+      margin-bottom: 12px;
+    }
+
+    .close-btn {
+      width: 100%;
+      margin-top: 8px;
+      padding: 12px;
+      border: none;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #ff5d9e, #ff9ebb);
+      color: #190713;
+      font-weight: 800;
+      font-size: 0.95rem;
+      cursor: pointer;
+    }
+
+    .hint-bar {
+      position: fixed;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 10;
+      font-size: 0.78rem;
+      color: rgba(255, 225, 240, 0.78);
+      background: rgba(15, 6, 24, 0.6);
+      padding: 6px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      pointer-events: none;
+      white-space: nowrap;
+    }
+  </style>
+</head>
+<body>
+  <div id="canvas-container"></div>
+
+  <section id="introOverlay">
+    <div class="intro-card">
+      <div class="badge">Canım Anneme</div>
+      <h1>Annemin Sevgi Galaksisi</h1>
+      <div class="intro-sub">HAYATIMIZA GİRİŞ</div>
+      <p>
+        Bizi büyüten, her düşüşümüzde elimizden tutan ve sevgisiyle evimizin ışığı olan
+        anneme küçük bir teşekkür dünyası.
+      </p>
+      <button type="button" class="enter-btn" id="enterBtn">HAYATIMIZA GİRİŞ</button>
+    </div>
+  </section>
+
+  <div id="hud">
+    <div class="hud-pill">Canım Annem</div>
+    <button type="button" class="hud-pill" id="openLetterBtn">Anneme Notum</button>
+  </div>
+
+  <div id="letterModal">
+    <div class="letter-box">
+      <h2>Seni Çok Seviyorum Anne</h2>
+      <p>
+        Anne, sen benim hayattaki en sağlam dayanağımsın. Yorulduğumda, sıkıldığımda ya da
+        bir hedefe yürürken duaların ve varlığın bana hep güç veriyor.
+      </p>
+      <p>
+        Emeklerin, fedakârlıkların ve bitmeyen şefkatin için ne yapsam az. Ne yaparsan yap,
+        hakkıyla yapmayı senden öğrendim.
+      </p>
+      <p>
+        İyi ki varsın, iyi ki annemsin. Tüm yıldızlar ve kalpler senin için parlasın.
+      </p>
+      <button type="button" class="close-btn" id="closeLetterBtn">Galaksiye Dön</button>
+    </div>
+  </div>
+
+  <div class="hint-bar">Parmağınla sürükleyip döndür • İki parmakla yakınlaştır</div>
+
+  <script>
+    (function () {
+      const enterBtn = document.getElementById("enterBtn");
+      const introOverlay = document.getElementById("introOverlay");
+      const hud = document.getElementById("hud");
+      const openLetterBtn = document.getElementById("openLetterBtn");
+      const closeLetterBtn = document.getElementById("closeLetterBtn");
+      const letterModal = document.getElementById("letterModal");
+
+      function enterGalaxy() {
+        introOverlay.classList.add("hidden");
+        introOverlay.style.display = "none";
+        hud.classList.add("visible");
+      }
+
+      if (enterBtn) {
+        enterBtn.addEventListener("click", enterGalaxy);
+        enterBtn.addEventListener("touchend", function (e) {
+          e.preventDefault();
+          enterGalaxy();
+        }, { passive: false });
+      }
+
+      if (openLetterBtn && letterModal) {
+        openLetterBtn.addEventListener("click", function () {
+          letterModal.classList.add("open");
+        });
+      }
+
+      if (closeLetterBtn && letterModal) {
+        closeLetterBtn.addEventListener("click", function () {
+          letterModal.classList.remove("open");
+        });
+      }
+    })();
+  </script>
+
+  <script type="module">
+    import * as THREE from "https://esm.sh/three@0.160.0";
+    import { OrbitControls } from "https://esm.sh/three@0.160.0/examples/jsm/controls/OrbitControls.js";
+
+    const container = document.getElementById("canvas-container");
+    const scene = new THREE.Scene();
+    scene.fog = new THREE.FogExp2(0x07030d, 0.022);
+
+    const camera = new THREE.PerspectiveCamera(
+      55,
+      window.innerWidth / window.innerHeight,
+      0.1,
+      200
+    );
+    camera.position.set(0, 7.5, 21);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    container.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+    controls.maxDistance = 42;
+    controls.minDistance = 7;
+    controls.autoRotate = true;
+    controls.autoRotateSpeed = 0.65;
+
+    const galaxyCount = 4500;
+    const galaxyGeo = new THREE.BufferGeometry();
+    const galaxyPositions = new Float32Array(galaxyCount * 3);
+    const galaxyColors = new Float32Array(galaxyCount * 3);
+
+    const colorInner = new THREE.Color("#ff5ca8");
+    const colorOuter = new THREE.Color("#7b2cbf");
+    const colorGold = new THREE.Color("#ffd166");
+
+    for (let i = 0; i < galaxyCount; i++) {
+      const i3 = i * 3;
+      const radius = Math.pow(Math.random(), 0.75) * 16 + 0.5;
+      const branches = 3;
+      const branchAngle = ((i % branches) / branches) * Math.PI * 2;
+      const spinAngle = radius * 0.45;
+
+      const randomX = Math.pow(Math.random(), 2.5) * (Math.random() < 0.5 ? 1 : -1) * 1.6;
+      const randomY = (Math.random() - 0.5) * 1.4;
+      const randomZ = Math.pow(Math.random(), 2.5) * (Math.random() < 0.5 ? 1 : -1) * 1.6;
+
+      galaxyPositions[i3] = Math.cos(branchAngle + spinAngle) * radius + randomX;
+      galaxyPositions[i3 + 1] = randomY * (1 - radius / 22);
+      galaxyPositions[i3 + 2] = Math.sin(branchAngle + spinAngle) * radius + randomZ;
+
+      const mixedColor = colorInner.clone().lerp(colorOuter, radius / 16.5);
+      if (i % 19 === 0) mixedColor.lerp(colorGold, 0.7);
+
+      galaxyColors[i3] = mixedColor.r;
+      galaxyColors[i3 + 1] = mixedColor.g;
+      galaxyColors[i3 + 2] = mixedColor.b;
+    }
+
+    galaxyGeo.setAttribute("position", new THREE.BufferAttribute(galaxyPositions, 3));
+    galaxyGeo.setAttribute("color", new THREE.BufferAttribute(galaxyColors, 3));
+
+    const galaxyMat = new THREE.PointsMaterial({
+      size: 0.14,
+      vertexColors: true,
+      transparent: true,
+      opacity: 0.9,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    });
+
+    const galaxyPoints = new THREE.Points(galaxyGeo, galaxyMat);
+    scene.add(galaxyPoints);
+
+    const heartParticleCount = 1600;
+    const heartGeo = new THREE.BufferGeometry();
+    const heartPositions = new Float32Array(heartParticleCount * 3);
+    const heartColors = new Float32Array(heartParticleCount * 3);
+
+    for (let i = 0; i < heartParticleCount; i++) {
+      const t = (i / heartParticleCount) * Math.PI * 2;
+      const hx = 16 * Math.pow(Math.sin(t), 3);
+      const hy =
+        13 * Math.cos(t) -
+        5 * Math.cos(2 * t) -
+        2 * Math.cos(3 * t) -
+        Math.cos(4 * t);
+
+      const scale = 0.24 + (Math.random() - 0.5) * 0.03;
+      const jitter = (Math.random() - 0.5) * 0.45;
+
+      heartPositions[i * 3] = hx * scale + jitter;
+      heartPositions[i * 3 + 1] = hy * scale + 6.2 + jitter;
+      heartPositions[i * 3 + 2] = (Math.random() - 0.5) * 1.4;
+
+      const c = Math.random() < 0.2 ? colorGold : colorInner;
+      heartColors[i * 3] = c.r;
+      heartColors[i * 3 + 1] = c.g;
+      heartColors[i * 3 + 2] = c.b;
+    }
+
+    heartGeo.setAttribute("position", new THREE.BufferAttribute(heartPositions, 3));
+    heartGeo.setAttribute("color", new THREE.BufferAttribute(heartColors, 3));
+
+    const heartMat = new THREE.PointsMaterial({
+      size: 0.16,
+      vertexColors: true,
+      transparent: true,
+      opacity: 0.95,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    });
+
+    const heartPoints = new THREE.Points(heartGeo, heartMat);
+    scene.add(heartPoints);
+
+    const risingHeartsGroup = new THREE.Group();
+    const miniHeartShape = new THREE.Shape();
+    miniHeartShape.moveTo(0, 0.25);
+    miniHeartShape.bezierCurveTo(0, 0.45, -0.35, 0.45, -0.35, 0.15);
+    miniHeartShape.bezierCurveTo(-0.35, -0.1, 0, -0.3, 0, -0.45);
+    miniHeartShape.bezierCurveTo(0, -0.3, 0.35, -0.1, 0.35, 0.15);
+    miniHeartShape.bezierCurveTo(0.35, 0.45, 0, 0.45, 0, 0.25);
+
+    const miniHeartGeo = new THREE.ShapeGeometry(miniHeartShape);
+
+    for (let i = 0; i < 42; i++) {
+      const mat = new THREE.MeshBasicMaterial({
+        color: i % 3 === 0 ? 0xffd166 : 0xff5ca8,
+        side: THREE.DoubleSide,
+        transparent: true,
+        opacity: 0.85
+      });
+      const mesh = new THREE.Mesh(miniHeartGeo, mat);
+      const angle = (i / 42) * Math.PI * 2;
+      const radius = 5 + Math.random() * 8;
+      mesh.position.set(
+        Math.cos(angle) * radius,
+        (Math.random() - 0.5) * 8,
+        Math.sin(angle) * radius
+      );
+      mesh.userData = {
+        speedY: 0.01 + Math.random() * 0.015,
+        rotSpeed: 0.015 + Math.random() * 0.02
+      };
+      risingHeartsGroup.add(mesh);
+    }
+    scene.add(risingHeartsGroup);
+
+    function createLabelSprite(text, bgColor = "rgba(35, 10, 45, 0.85)", borderColor = "#ff7eb6") {
+      const canvas = document.createElement("canvas");
+      canvas.width = 512;
+      canvas.height = 128;
+      const ctx = canvas.getContext("2d");
+
+      ctx.fillStyle = bgColor;
+      ctx.strokeStyle = borderColor;
+      ctx.lineWidth = 6;
+
+      ctx.beginPath();
+      ctx.roundRect(12, 16, canvas.width - 24, canvas.height - 32, 36);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "#fff8fb";
+      ctx.font = "bold 36px 'Segoe UI', sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(text, canvas.width / 2, canvas.height / 2 + 2);
+
+      const tex = new THREE.CanvasTexture(canvas);
+      const spriteMat = new THREE.SpriteMaterial({ map: tex, transparent: true });
+      const sprite = new THREE.Sprite(spriteMat);
+      sprite.scale.set(4.6, 1.15, 1);
+      return sprite;
+    }
+
+    const phrases = [
+      "CANIM ANNEM",
+      "SENİ ÇOK SEVİYORUM",
+      "EVİMİZİN IŞIĞI",
+      "EN BÜYÜK DESTEKÇİM",
+      "İYİ Kİ VARSIN ANNE",
+      "SONSUZ MİNNET"
+    ];
+
+    const labelsGroup = new THREE.Group();
+    phrases.forEach((phrase, idx) => {
+      const sprite = createLabelSprite(phrase);
+      const angle = (idx / phrases.length) * Math.PI * 2;
+      const dist = 9.5;
+      sprite.position.set(
+        Math.cos(angle) * dist,
+        idx % 2 === 0 ? 1.8 : -1.2,
+        Math.sin(angle) * dist
+      );
+      labelsGroup.add(sprite);
+    });
+    scene.add(labelsGroup);
+
+    const starsCount = 1200;
+    const starsGeo = new THREE.BufferGeometry();
+    const starsPos = new Float32Array(starsCount * 3);
+    for (let i = 0; i < starsCount * 3; i++) {
+      starsPos[i] = (Math.random() - 0.5) * 90;
+    }
+    starsGeo.setAttribute("position", new THREE.BufferAttribute(starsPos, 3));
+    const starsMat = new THREE.PointsMaterial({
+      size: 0.18,
+      color: 0xffffff,
+      transparent: true,
+      opacity: 0.65
+    });
+    scene.add(new THREE.Points(starsGeo, starsMat));
+
+    const clock = new THREE.Clock();
+    function animate() {
+      requestAnimationFrame(animate);
+      const elapsed = clock.getElapsedTime();
+
+      galaxyPoints.rotation.y = elapsed * 0.08;
+      heartPoints.rotation.y = Math.sin(elapsed * 0.5) * 0.25;
+      heartPoints.position.y = Math.sin(elapsed * 1.4) * 0.25;
+      labelsGroup.rotation.y = -elapsed * 0.14;
+
+      risingHeartsGroup.children.forEach((m) => {
+        m.position.y += m.userData.speedY;
+        m.rotation.y += m.userData.rotSpeed;
+        if (m.position.y > 11) {
+          m.position.y = -6;
+        }
+      });
+
+      controls.update();
+      renderer.render(scene, camera);
+    }
+    animate();
+
+    window.addEventListener("resize", () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+  </script>
+</body>
+</html>
